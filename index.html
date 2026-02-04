@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BURUKE Global</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #0a0a0a;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        h1 {
+            font-size: 5rem;
+            margin: 0;
+            letter-spacing: 15px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        #numero {
+            font-size: 7rem;
+            font-weight: 900;
+            color: #00ffcc;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(0, 255, 204, 0.5);
+        }
+
+        p {
+            font-size: 1.2rem;
+            opacity: 0.5;
+            letter-spacing: 2px;
+        }
+
+        /* Pequeña animación al hacer clic */
+        .click-animation {
+            animation: pulse 0.1s ease-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body onclick="hacerClic()">
+
+    <h1>BURUKE</h1>
+    <div id="numero">...</div>
+    <p>CLICS GLOBALES</p>
+
+    <script>
+        // --- CONFIGURACIÓN: REEMPLAZA ESTO CON TUS DATOS ---
+        const supabaseUrl = 'TU_SUPABASE_URL_AQUÍ';
+        const supabaseKey = 'TU_SUPABASE_ANON_KEY_AQUÍ';
+        // --------------------------------------------------
+
+        const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+        const pantalla = document.getElementById('numero');
+
+        // Cargar el número inicial
+        async function obtenerContador() {
+            const { data, error } = await supabase
+                .from('contador_global')
+                .select('cantidad')
+                .eq('id', 1)
+                .single();
+            
+            if (data) pantalla.innerText = data.cantidad;
+        }
+
+        // Sumar clic
+        async function hacerClic() {
+            // Animación visual
+            document.body.classList.add('click-animation');
+            setTimeout(() => document.body.classList.remove('click-animation'), 100);
+
+            // Llamada a la función de la base de datos
+            await supabase.rpc('incrementar_contador', { row_id: 1 });
+        }
+
+        // Suscribirse a cambios en tiempo real
+        supabase
+            .channel('cambios-globales')
+            .on('postgres_changes', { 
+                event: 'UPDATE', 
+                schema: 'public', 
+                table: 'contador_global' 
+            }, payload => {
+                pantalla.innerText = payload.new.cantidad;
+            })
+            .subscribe();
+
+        // Iniciar
+        obtenerContador();
+    </script>
+</body>
+</html>
